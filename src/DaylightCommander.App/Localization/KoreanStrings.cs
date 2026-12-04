@@ -34,6 +34,12 @@ public sealed class KoreanStrings : IAppStrings
     public string SettingsFontSize => "화면 글자 크기";
     public string SettingsFontSizeHint => "메뉴, 탭, 폴더 이름, 상태 줄 등 모든 글자의 크기입니다.";
     public string SettingsLanguage => "언어";
+    public string SettingsFileIcons => "파일 아이콘";
+    public string FileIconsApp => "앱 아이콘";
+    public string FileIconsSystem => "시스템 아이콘";
+    public string FileIconsHint => OperatingSystem.IsMacOS()
+        ? "시스템 아이콘은 Finder와 같은 아이콘입니다. 앱 아이콘은 테마 색을 따릅니다."
+        : "시스템 아이콘은 탐색기와 같은 아이콘입니다. 앱 아이콘은 테마 색을 따릅니다.";
     public string LanguageSystemShort => "시스템";
 
     public string SettingsSectionEditor => "편집기";

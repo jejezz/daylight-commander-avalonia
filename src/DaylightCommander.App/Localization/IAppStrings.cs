@@ -45,6 +45,10 @@ public interface IAppStrings
     string SettingsFontSize { get; }
     string SettingsFontSizeHint { get; }
     string SettingsLanguage { get; }
+    string SettingsFileIcons { get; }
+    string FileIconsApp { get; }
+    string FileIconsSystem { get; }
+    string FileIconsHint { get; }
     string LanguageSystemShort { get; }
 
     // 설정 창: 편집기
