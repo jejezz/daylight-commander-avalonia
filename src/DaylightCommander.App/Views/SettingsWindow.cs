@@ -210,6 +210,19 @@ public sealed class SettingsWindow : Window
             [(s.LanguageSystemShort, null), ("한국어", AppLocale.Korean), ("English", AppLocale.English)],
             () => App.Settings.Value.Locale,
             v => App.Settings.Update(x => x with { Locale = v })));
+
+        // 시스템 아이콘은 Windows·macOS에서만 가져온다 (Linux는 앱 아이콘만).
+        if (Icons.SystemIcons.IsSupported)
+        {
+            page.Children.Add(Heading(s.SettingsFileIcons));
+            page.Children.Add(Segmented(
+                [(s.FileIconsApp, IconStyle.App), (s.FileIconsSystem, IconStyle.System)],
+                () => App.Settings.Value.IconStyle,
+                v => App.Settings.Update(x => x with { IconStyle = v })));
+            var hint = new TextBlock { Text = s.FileIconsHint, TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Margin = new Thickness(0, 4, 0, 0) };
+            hint.Bind(TextBlock.FontSizeProperty, this.GetResourceObservable("FsSmall"));
+            page.Children.Add(hint);
+        }
     }
 
     /// <summary>화면 글자 크기 슬라이더 (80%~160%, 5% 단위). 끌 때마다 바로 적용되고 저장된다.</summary>

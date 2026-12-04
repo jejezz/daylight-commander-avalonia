@@ -23,6 +23,12 @@ public static class Localization
 /// <summary>F4로 여는 텍스트 편집기. <see cref="Builtin"/>이 기본이고, <see cref="External"/>이면 사용자가 고른 실행 파일로 연다.</summary>
 public enum EditorMode { Builtin, External }
 
+/// <summary>
+/// 파일·폴더 아이콘의 모양. <see cref="App"/>은 앱이 그리는 아이콘(테마 색을 따른다), <see cref="System"/>은 OS가 주는 아이콘
+/// (Windows 탐색기·macOS Finder와 같은 것). 저장 값은 <c>app</c> / <c>system</c>. 시스템 아이콘을 못 가져오는 OS(Linux)에서는 앱 아이콘을 쓴다.
+/// </summary>
+public enum IconStyle { App, System }
+
 /// <summary>패널 보기 방식: 목록(상세) · 작은 미리보기 · 큰 미리보기. 저장 값은 <c>list</c> / <c>small</c> / <c>large</c>.</summary>
 public enum PaneViewMode { List, SmallThumbs, LargeThumbs }
 
@@ -149,6 +155,10 @@ public sealed record AppSettings
     [JsonPropertyName("pane_right_view")]
     [JsonConverter(typeof(PaneViewModeConverter))]
     public PaneViewMode RightView { get; init; } = PaneViewMode.List;
+
+    [JsonPropertyName("pane_icon_style")]
+    [JsonConverter(typeof(IconStyleConverter))]
+    public IconStyle IconStyle { get; init; } = IconStyle.App;
 
     [JsonPropertyName("pane_single_mode")]
     public bool SinglePane { get; init; }

@@ -34,6 +34,12 @@ public sealed class EnglishStrings : IAppStrings
     public string SettingsFontSize => "Text size";
     public string SettingsFontSizeHint => "Size of all text: menus, tabs, folder names, status bar.";
     public string SettingsLanguage => "Language";
+    public string SettingsFileIcons => "File icons";
+    public string FileIconsApp => "App icons";
+    public string FileIconsSystem => "System icons";
+    public string FileIconsHint => OperatingSystem.IsMacOS()
+        ? "System icons are the ones Finder shows. App icons follow the theme colors."
+        : "System icons are the ones File Explorer shows. App icons follow the theme colors.";
     public string LanguageSystemShort => "System";
 
     public string SettingsSectionEditor => "Editor";
