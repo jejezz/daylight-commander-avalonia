@@ -137,6 +137,24 @@ public sealed class JsonSettingsRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void 아이콘_모양은_저장하고_다시_읽는다()
+    {
+        var repo = Repo();
+        repo.Save(new AppSettings { IconStyle = IconStyle.System });
+        Assert.Equal("system", Saved().GetProperty("pane_icon_style").GetString());
+        Assert.Equal(IconStyle.System, repo.Load().IconStyle);
+    }
+
+    [Fact]
+    public void 아이콘_모양이_없거나_모르는_값이면_앱_아이콘이다()
+    {
+        WriteRaw("""{ "pane_icon_style": "fancy" }""");
+        Assert.Equal(IconStyle.App, Repo().Load().IconStyle);
+        WriteRaw("""{ }""");
+        Assert.Equal(IconStyle.App, Repo().Load().IconStyle);
+    }
+
+    [Fact]
     public void 저장_키와_값은_모든_앱_공통_규약을_따른다()
     {
         Repo().Save(Full);

@@ -44,6 +44,9 @@ public sealed class EditorModeConverter() : LenientEnumConverter<EditorMode>(
 public sealed class PaneViewModeConverter() : LenientEnumConverter<PaneViewMode>(
     ("list", PaneViewMode.List), ("small", PaneViewMode.SmallThumbs), ("large", PaneViewMode.LargeThumbs));
 
+public sealed class IconStyleConverter() : LenientEnumConverter<IconStyle>(
+    ("app", IconStyle.App), ("system", IconStyle.System));
+
 /// <summary>언어는 비어 있을 수 있다(null = 시스템). 모르는 값도 null(시스템)로 읽는다.</summary>
 public sealed class AppLocaleConverter : JsonConverter<AppLocale?>
 {

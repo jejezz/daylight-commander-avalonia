@@ -67,5 +67,6 @@ public partial class App : Application
             || previous.TextScale != s.TextScale || previous.UiFontFamily != s.UiFontFamily)
             ThemeService.Apply(s);
         if (previous is null || previous.Locale != s.Locale) Strings.Apply(s.Locale);
+        if (previous is null || previous.IconStyle != s.IconStyle) Icons.SystemIcons.Apply(s.IconStyle);
     }
 }
