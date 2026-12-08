@@ -15,6 +15,9 @@ C#/Avalonia 파일 매니저. 계획·결정·위험은 [ROADMAP.md](ROADMAP.md)
   하고, 끝나면 **Claude가 커밋해 `staging`에 병합**한다 (없으면 `origin/main`에서 만든다). 사용자는 `staging`만 Taskbench 러너로 빌드·실행해
   눈으로 확인한다. OK가 나면 worktree를 지우고 `staging → main` PR을 올린다. PR 병합·버전 올림·릴리스 패키지는 사용자가 Taskbench로 한다.
   `main`은 직접 바꾸지 않는다. 앱 창은 요청받을 때만 띄운다. 한 번에 한 단계. 자체 검증으로 못 본 것(화면·Windows 설치 등)은 병합할 때 알린다.
+- **릴리스**: 로컬 방식(application-release-templates `conventions/workflow.md`, `avalonia/`). 태그를 푸시한 뒤 OS마다 그 커밋에서
+  `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash)를 실행해 초안 릴리스에 올리고, 모든 OS를 올리면 `gh release edit vX.Y.Z --draft=false`로
+  게시한다. 태그 푸시만으로는 아무것도 게시되지 않는다. 빌드 확인은 `scripts/package.sh`, 빠진 준비물은 `scripts/package.sh --check`.
 - 테스트: `dotnet test DaylightCommander.slnx` (앱이 실행 중이면 실행 파일이 잠겨 App 빌드가 실패하므로 `dotnet test tests\<프로젝트>`로 개별 실행). 실행: `dotnet run -c Release --project src\DaylightCommander.App`.
 - 설정은 `%APPDATA%\DaylightCommanderAvalonia\settings.json`. 화면 문구는 `IAppStrings`(ko/en, `Localization/`), XAML은 `{DynamicResource Str.*}`,
   코드는 `Strings.Current`로 읽는다 (새 문구는 인터페이스 → 한국어 → 영어 순으로 모두 추가, 빠뜨리면 컴파일 오류).
