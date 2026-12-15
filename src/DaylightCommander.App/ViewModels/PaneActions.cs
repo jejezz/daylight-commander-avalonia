@@ -19,6 +19,10 @@ public sealed record PaneActions(
     Action Properties,
     Action Compress,
     Action Extract,
+    /// <summary>Dove Zip이 등록돼 있는가 (메뉴를 열 때 확인). 없으면 아래 두 동작은 메뉴에 나타나지 않는다.</summary>
+    Func<bool> DoveZipAvailable,
+    Action CompressWithDoveZip,
+    Action ExtractWithDoveZip,
     Action<string> Reveal,
     Action<string> ToggleBookmark,
     /// <summary>복사(false)·잘라내기(true): 선택(없으면 커서) 항목을 클립보드에 담는다. 첫 인자는 시스템 클립보드를 찾을 화면 요소.</summary>
