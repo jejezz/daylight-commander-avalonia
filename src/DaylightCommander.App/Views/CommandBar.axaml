@@ -10,7 +10,7 @@
             BorderThickness="0,0,0,1" Padding="8,4">
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel Orientation="Horizontal" Spacing="2" ClipToBounds="True">
-                <Button Classes="cmd">
+                <Button Classes="cmd" ToolTip.Tip="{DynamicResource Str.CmdNew}">
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
                             <MenuItem Header="{DynamicResource Str.CmdNewFolder}" InputGesture="F7" Command="{Binding NewFolderCommand}">
@@ -64,13 +64,13 @@
 
                 <Border Classes="cmdsep"/>
 
-                <Button Classes="cmd" Command="{Binding CompressCommand}" IsEnabled="{Binding HasTarget}">
+                <Button Classes="cmd" Command="{Binding CompressCommand}" IsEnabled="{Binding HasTarget}" ToolTip.Tip="{DynamicResource Str.CmdCompress}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <icons:DuoIcon Icon="compress"/>
                         <TextBlock Text="{DynamicResource Str.CmdCompress}"/>
                     </StackPanel>
                 </Button>
-                <Button Classes="cmd" Command="{Binding ExtractCommand}">
+                <Button Classes="cmd" Command="{Binding ExtractCommand}" ToolTip.Tip="{DynamicResource Str.CmdExtract}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <icons:DuoIcon Icon="extract"/>
                         <TextBlock Text="{DynamicResource Str.CmdExtract}"/>
@@ -87,7 +87,7 @@
                 </Button>
             </StackPanel>
 
-            <Button Grid.Column="1" Classes="cmd" Command="{Binding PatternSelectCommand}">
+            <Button Grid.Column="1" Classes="cmd" Command="{Binding PatternSelectCommand}" ToolTip.Tip="{DynamicResource Str.CmdPatternSelect}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <icons:DuoIcon Icon="pattern-select"/>
                     <TextBlock Text="{DynamicResource Str.CmdPatternSelect}"/>

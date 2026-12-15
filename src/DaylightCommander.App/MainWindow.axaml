@@ -14,16 +14,23 @@
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="Daylight Commander" VerticalAlignment="Center"
                            FontWeight="ExtraBold" FontSize="{DynamicResource FsTitle}"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <Button x:Name="NewWindow" Classes="header" Content="{DynamicResource Str.AppBarNewWindow}"/>
-                    <ToggleButton x:Name="TreeButton" Classes="tool" ToolTip.Tip="{DynamicResource Str.TreeTooltip}">
-                        <icons:DuoIcon Icon="tree"/>
-                    </ToggleButton>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <!-- 창 -->
+                    <Button x:Name="NewWindow" Classes="tool" ToolTip.Tip="{DynamicResource Str.AppBarNewWindow}">
+                        <icons:DuoIcon Icon="new-window"/>
+                    </Button>
                     <Button Classes="tool" Command="{Binding OpenTerminalCommand}" ToolTip.Tip="{DynamicResource Str.TerminalTooltip}">
                         <icons:DuoIcon Icon="terminal"/>
                     </Button>
+                    <Border Classes="cmdsep"/>
+                    <!-- 폴더 비교 -->
                     <ToggleButton Classes="tool" IsChecked="{Binding CompareMode, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Str.CompareOnTooltip}">
                         <icons:DuoIcon Icon="compare"/>
+                    </ToggleButton>
+                    <Border Classes="cmdsep"/>
+                    <!-- 배치: 트리, 좌우 교체, 패널 모드 -->
+                    <ToggleButton x:Name="TreeButton" Classes="tool" ToolTip.Tip="{DynamicResource Str.TreeTooltip}">
+                        <icons:DuoIcon Icon="tree"/>
                     </ToggleButton>
                     <Button Classes="tool" Command="{Binding SwapPanesCommand}" ToolTip.Tip="{DynamicResource Str.SwapPanesTooltip}">
                         <icons:DuoIcon Icon="swap"/>
@@ -31,9 +38,11 @@
                     <Button Classes="tool" Command="{Binding TogglePaneModeCommand}" ToolTip.Tip="{Binding PaneModeTooltip}">
                         <icons:DuoIcon Icon="{Binding PaneModeIcon}"/>
                     </Button>
+                    <Border Classes="cmdsep"/>
                     <Button x:Name="SettingsButton" Classes="tool" ToolTip.Tip="{DynamicResource Str.SettingsTooltip}">
                         <icons:DuoIcon Icon="settings"/>
                     </Button>
+                    <Border Classes="cmdsep"/>
                     <Button x:Name="AboutButton" Classes="tool" ToolTip.Tip="{DynamicResource Str.AboutTooltip}">
                         <icons:DuoIcon Icon="info"/>
                     </Button>

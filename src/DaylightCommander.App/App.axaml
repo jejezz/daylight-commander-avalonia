@@ -142,6 +142,8 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource AppTextMid}" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="ToolTip.ShowDelay" Value="400" />
         </Style>
         <!-- 아이콘 버튼: 배경은 늘 투명. 마우스를 올리면 옅게 깔리고, 쓸 수 없으면 아이콘이 훨씬 희미하다 -->
         <Style Selector="Button.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.tool:pointerover /template/ ContentPresenter#PART_ContentPresenter">

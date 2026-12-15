@@ -85,6 +85,7 @@ ICONS = {
     "extract": ("package", "duotone"),
     "properties": ("sliders-horizontal", "duotone"),
     "pattern-select": ("list-checks", "duotone"),
+    "new-window": ("app-window", "duotone"),
 }
 
 
