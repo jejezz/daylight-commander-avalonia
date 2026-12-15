@@ -15,6 +15,14 @@
                 <TextBlock Text="Daylight Commander" VerticalAlignment="Center"
                            FontWeight="ExtraBold" FontSize="{DynamicResource FsTitle}"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <StackPanel.Styles>
+                        <Style Selector="Border.cmdsep">
+                            <Setter Property="Height" Value="22"/>
+                            <Setter Property="Margin" Value="8,0"/>
+                            <Setter Property="Background" Value="{DynamicResource AppTextMid}"/>
+                            <Setter Property="Opacity" Value="0.55"/>
+                        </Style>
+                    </StackPanel.Styles>
                     <!-- 창 -->
                     <Button x:Name="NewWindow" Classes="tool" ToolTip.Tip="{DynamicResource Str.AppBarNewWindow}">
                         <icons:DuoIcon Icon="new-window"/>
