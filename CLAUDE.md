@@ -33,3 +33,12 @@ C#/Avalonia 파일 매니저. 계획·결정·위험은 [ROADMAP.md](ROADMAP.md)
 - **B 독립 창**(뷰어·편집기·설정·속성·라이선스 목록) = OS 타이틀바 그대로. **C** 메인 창. 경계가 애매하면 A로 시작.
 - 단추(`App.axaml` 한 곳에서만 정의): 주 동작 하나는 `Button.accent`(채운 알약, 맨 오른쪽), 보조 동작은 대화상자 안에서 자동으로 배경 없는 강조색 글자 단추(`Window.dialog` 안 일반 `Button`, 밖에서는 `Classes="text"`). 보조 동작을 회색 칩으로 그리지 않는다. 파괴 동작은 `accent danger`.
 - 별도 스크림(부모 어둡게)은 아직 없다 — 대화상자는 borderless `Window`(CenterOwner, 작업 표시줄 없음)이다.
+
+## 앱 간 연동 (Daylight 앱끼리)
+
+- 다른 Daylight 앱은 공용 등록 파일(Windows `%APPDATA%\Daylight\apps.json`)로 찾는다 — `Services/Interop/AppRegistry.cs`
+  (규약 `conventions/interop.md`, Flutter 앱의 `lib/interop/app_registry.dart`와 같은 파일 형식). 앱이 없으면 메뉴를 숨기고 내장 기능만 쓴다.
+- Dove Zip: `DoveZipBridge`가 등록 파일에서 찾아 `--compress-here` / `--extract-here`로 부른다(우클릭 메뉴 "Dove Zip으로 압축/풀기", Windows 전용).
+  내장 zip 압축·풀기는 그대로 둔다. 끝나면 두 패널을 새로 읽는다 (`HomeState.CompressWithDoveZipAsync`).
+- Daylight Terminal: `TerminalLauncher`가 등록돼 있으면 `--cwd <폴더>`를 첫 후보로 시도하고, 없거나 실패하면 OS 터미널로 물러난다.
+- 등록 파일 읽기·쓰기는 `JsonDocument`/`Utf8JsonWriter`라 NativeAOT에서도 리플렉션이 필요 없다(AOT 게시는 아직 돌려 보지 않았다).

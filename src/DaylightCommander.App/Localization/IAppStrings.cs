@@ -309,6 +309,8 @@ public interface IAppStrings
     string ContextMove { get; }
     string ContextDelete { get; }
     string ContextProperties { get; }
+    string ContextCompressWithDoveZip { get; }
+    string ContextExtractWithDoveZip { get; }
     string ContextBookmark { get; }
     string TreeMenuCut { get; }
     string TreeMenuCopy { get; }

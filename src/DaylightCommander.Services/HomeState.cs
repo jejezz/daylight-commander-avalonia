@@ -1,5 +1,6 @@
 using DaylightCommander.Domain;
 using DaylightCommander.Domain.Settings;
+using DaylightCommander.Services.Interop;
 
 namespace DaylightCommander.Services;
 
@@ -53,6 +54,7 @@ public sealed class HomeState : IDisposable
     readonly IFileOpener _opener;
     readonly IFileRevealer _revealer;
     readonly ITerminalLauncher _terminal;
+    readonly Func<DoveZipBridge?> _findDoveZip;
     readonly Func<Func<Task>, Task> _onUi;
     HomeDialog? _dialog;
 
@@ -63,11 +65,12 @@ public sealed class HomeState : IDisposable
     public HomeState(string leftPath, string rightPath, PaneController.ListDirectory list,
         FileOperations? ops = null, Func<Func<Task>, Task>? runOnUi = null,
         SettingsController? settings = null, ExternalEditorLauncher? editor = null, IFileOpener? opener = null, IFileRevealer? revealer = null, ITerminalLauncher? terminal = null,
-        RemoteSessions? remote = null)
+        RemoteSessions? remote = null, Func<DoveZipBridge?>? findDoveZip = null)
     {
         _opener = opener ?? new OpenWithDefaultApp();
         _revealer = revealer ?? new FileReveal();
-        _terminal = terminal ?? new TerminalLauncher();
+        _terminal = terminal ?? new TerminalLauncher(registry: new AppRegistry());
+        _findDoveZip = findDoveZip ?? (() => DoveZipBridge.Find());
         Remote = remote ?? new RemoteSessions();
         _ops = ops ?? new FileOperations(remote: Remote);
         _settings = settings;
@@ -199,6 +202,35 @@ public sealed class HomeState : IDisposable
         await OtherController.RefreshAsync();
         await controller.RefreshAsync();
         if (error is not null) controller.ReportError(error); // 새로고침이 오류를 지우므로 그 뒤에 알린다
+    }
+
+    /// <summary>Dove Zip이 등록돼 있는가 (우클릭 메뉴에 "Dove Zip으로 압축"을 보일지). 등록 파일은 메뉴를 열 때마다 다시 읽는다.</summary>
+    public bool DoveZipAvailable => _findDoveZip() is not null;
+
+    /// <summary>Dove Zip으로 풀 수 있는 커서 항목(로컬 압축 파일)인가.</summary>
+    public bool CanExtractWithDoveZip =>
+        ActiveController.State.CursorEntry is { IsDirectory: false } e && DoveZipBridge.IsArchiveName(e.Name) && !Locations.IsRemote(e.Path);
+
+    /// <summary>Dove Zip으로 압축: 선택(없으면 커서) 항목을 Dove Zip에 맡긴다. 끝나면 두 패널을 새로 읽는다. Dove Zip을 못 부르면 조용히 둔다 — 내장 압축 메뉴가 그대로 있다.</summary>
+    public Task CompressWithDoveZipAsync() => RunDoveZipAsync(extract: false);
+
+    /// <summary>Dove Zip으로 풀기: 커서의 압축 파일을 Dove Zip에 맡긴다 (압축 파일 이름의 새 폴더로 풀린다).</summary>
+    public Task ExtractWithDoveZipAsync() => RunDoveZipAsync(extract: true);
+
+    async Task RunDoveZipAsync(bool extract)
+    {
+        var bridge = _findDoveZip();
+        if (bridge is null) return;
+        var controller = ActiveController;
+        IReadOnlyList<string> paths = extract
+            ? controller.State.CursorEntry is { IsDirectory: false } cursor && DoveZipBridge.IsArchiveName(cursor.Name) ? [cursor.Path] : []
+            : controller.TargetEntries().Select(t => t.Path).ToList();
+        if (paths.Count == 0) return;
+        if (paths.Any(Locations.IsRemote)) { controller.ReportError(new FileError.RemoteUnsupported()); return; }
+        try { await (extract ? bridge.ExtractAsync(paths) : bridge.CompressAsync(paths)); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { return; }
+        await OtherController.RefreshAsync();
+        await controller.RefreshAsync();
     }
 
     /// <summary>패턴 선택 대화상자를 연다.</summary>

@@ -304,6 +304,8 @@ public sealed class KoreanStrings : IAppStrings
     public string ContextMove => "이동 → 반대 패널 (F6)";
     public string ContextDelete => "삭제 (F8)";
     public string ContextProperties => "속성 (Alt+Enter)";
+    public string ContextCompressWithDoveZip => "Dove Zip으로 압축";
+    public string ContextExtractWithDoveZip => "Dove Zip으로 풀기";
     public string ContextBookmark => "즐겨찾기에 추가";
     public string TreeMenuCut => "잘라내기";
     public string TreeMenuCopy => "복사";

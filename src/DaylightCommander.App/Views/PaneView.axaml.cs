@@ -12,6 +12,7 @@ using DaylightCommander.App.ViewModels;
 using DaylightCommander.Domain;
 using DaylightCommander.Domain.Settings;
 using DaylightCommander.Services;
+using DaylightCommander.Services.Interop;
 
 namespace DaylightCommander.App.Views;
 
@@ -289,6 +290,12 @@ public partial class PaneView : UserControl
         {
             Add(s.CmdCompress, act.Compress);
             if (single is { IsFile: true } zip && ArchiveService.IsZip(zip.Name)) Add(s.CmdExtract, act.Extract);
+            // Dove Zip이 등록돼 있을 때만 (없으면 내장 zip 압축·풀기만 보인다).
+            if (act.DoveZipAvailable())
+            {
+                Add(s.ContextCompressWithDoveZip, act.CompressWithDoveZip);
+                if (single is { IsFile: true } archive && DoveZipBridge.IsArchiveName(archive.Name)) Add(s.ContextExtractWithDoveZip, act.ExtractWithDoveZip);
+            }
         }
         ContextItems.Children.Add(MenuSeparator());
 

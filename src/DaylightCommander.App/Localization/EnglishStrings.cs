@@ -304,6 +304,8 @@ public sealed class EnglishStrings : IAppStrings
     public string ContextMove => "Move to Other Pane (F6)";
     public string ContextDelete => "Delete (F8)";
     public string ContextProperties => "Properties (Alt+Enter)";
+    public string ContextCompressWithDoveZip => "Compress with Dove Zip";
+    public string ContextExtractWithDoveZip => "Extract with Dove Zip";
     public string ContextBookmark => "Add to Bookmarks";
     public string TreeMenuCut => "Cut";
     public string TreeMenuCopy => "Copy";
