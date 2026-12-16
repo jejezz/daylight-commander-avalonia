@@ -352,6 +352,7 @@ public sealed class EnglishStrings : IAppStrings
     public string SyncConflictLeft(string size, string modified) => $"Left: {size} · {modified}";
     public string SyncConflictRight(string size, string modified) => $"Right: {size} · {modified}";
     public string ContextReveal => "Show in File Manager";
+    public string ContextCopyPath => "Copy Full Path";
 
     public string FileErrorText(FileError error) => error switch
     {
