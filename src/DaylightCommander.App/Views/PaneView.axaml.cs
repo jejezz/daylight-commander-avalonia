@@ -149,6 +149,7 @@ public partial class PaneView : UserControl
     bool _dragging;
     bool _menuPending;
     bool _menuOnBackground; // 항목이 아닌 빈 곳을 우클릭했다
+    bool _menuNative;       // Shift+우클릭: 앱 메뉴 대신 OS 기본(탐색기) 메뉴
 
     void OnEntryPressed(object? sender, PointerPressedEventArgs e)
     {
@@ -159,6 +160,7 @@ public partial class PaneView : UserControl
             // 빈 곳 우클릭: 이 폴더에 하는 메뉴 (붙여넣기·새 폴더).
             _menuPending = true;
             _menuOnBackground = true;
+            _menuNative = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             ActiveList.Focus();
             e.Handled = true;
             return;
@@ -169,6 +171,7 @@ public partial class PaneView : UserControl
         {
             // 여러 개를 고른 상태에서 그 안의 행을 우클릭하면 선택을 유지하고, 아니면 그 행만 고른다.
             if (!item.IsSelected) vm.Click(item, ctrl: false, shift: false);
+            _menuNative = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             _menuPending = true; // 선택이 바뀌면 줄이 다시 그려지므로, 놓을 때의 이벤트 대상 대신 이 표시로 메뉴를 연다
             ActiveList.Focus();
             e.Handled = true;
@@ -232,7 +235,8 @@ public partial class PaneView : UserControl
 
         if (e.InitialPressMouseButton == MouseButton.Right)
         {
-            if (_menuPending) ShowContextMenu(_menuOnBackground);
+            if (_menuPending) OpenContextMenu(_menuOnBackground, _menuNative);
+            _menuNative = false;
             _menuPending = false;
             _menuOnBackground = false;
             e.Handled = true;
@@ -240,6 +244,31 @@ public partial class PaneView : UserControl
     }
 
     // --- 우클릭 메뉴 ---
+
+    void OpenContextMenu(bool background, bool native)
+    {
+        if (native && OperatingSystem.IsWindows() && Vm is { } vm)
+        {
+            var current = vm.CurrentPath;
+            var picked = vm.Items.Where(x => x.IsSelected).Select(x => x.Path).ToList();
+            if (picked.Count == 0 && vm.Cursor is { } cursor) picked = [cursor.Path];
+            var local = !Locations.IsRemote(current) && !picked.Any(Locations.IsRemote);
+            if (local && (background || picked.Count > 0))
+            {
+                // 누른 채 놓는 이벤트 안에서 메뉴의 반복 처리를 돌리지 않도록 한 박자 뒤에 연다.
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowNativeMenu(background, current, picked));
+                return;
+            }
+        }
+        ShowContextMenu(background);
+    }
+
+    void ShowNativeMenu(bool background, string current, IReadOnlyList<string> picked)
+    {
+        var result = background ? WindowsShellMenu.ShowForBackground(current) : WindowsShellMenu.ShowForItems(picked);
+        if (result == WindowsShellMenu.Result.NotShown) ShowContextMenu(background);
+        else if (result == WindowsShellMenu.Result.Invoked) Vm?.Actions?.RefreshPanes();
+    }
 
     async void ShowContextMenu(bool background)
     {
@@ -302,6 +331,7 @@ public partial class PaneView : UserControl
         if (!remote) Add(s.ContextProperties, act.Properties);
         if (single is { IsDirectory: true }) Add(s.ContextBookmark, () => act.ToggleBookmark(single.Path));
         if (!remote) Add(s.ContextReveal, () => act.Reveal(picked[0].Path));
+        Add(s.ContextCopyPath, () => _ = FileClipboardBridge.CopyTextAsync(this, string.Join(Environment.NewLine, picked.Select(x => x.Path))));
         popup.IsOpen = true;
     }
 

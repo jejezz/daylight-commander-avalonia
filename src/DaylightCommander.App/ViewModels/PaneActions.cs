@@ -32,6 +32,8 @@ public sealed record PaneActions(
     /// <summary>붙여넣을 것이 있는지 (메뉴의 사용 가능 여부).</summary>
     Func<Avalonia.Visual, Task<bool>> CanPaste,
     Action NewFolder,
+    /// <summary>두 패널을 새로 읽는다 (탐색기 메뉴로 파일을 바꾼 뒤).</summary>
+    Action RefreshPanes,
     /// <summary>끌어다 놓기: (경로들, 놓은 폴더, 복사/이동 지정).</summary>
     Action<IReadOnlyList<string>, string, DropMode> Drop,
     /// <summary>서버 연결 대화상자를 연다 (저장해 둔 서버를 고르면 미리 채워서; 두 번째 인자는 새로 연결할 때의 프로토콜).</summary>
