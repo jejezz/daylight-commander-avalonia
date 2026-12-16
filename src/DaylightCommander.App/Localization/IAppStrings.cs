@@ -357,6 +357,7 @@ public interface IAppStrings
     string SyncConflictLeft(string size, string modified);
     string SyncConflictRight(string size, string modified);
     string ContextReveal { get; }
+    string ContextCopyPath { get; }
 
     // 오류
     string FileErrorText(FileError error);

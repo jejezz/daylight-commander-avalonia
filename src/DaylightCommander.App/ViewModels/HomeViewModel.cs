@@ -173,11 +173,18 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
             },
             CanPaste: visual => FileClipboardBridge.CanPasteAsync(visual, State),
             NewFolder: On(() => State.RequestName(NameMode.NewFolder)),
+            RefreshPanes: () => _ = RefreshPanesAsync(),
             Drop: (paths, destination, mode) => State.Drop(paths, destination, mode, side),
             Connect: (profile, scheme) => { State.Activate(side); State.RequestConnect(profile, scheme); },
             Disconnect: server => _ = State.DisconnectAsync(server),
             RemoveProfile: profile => _settings.Update(s => s.WithoutNetworkProfile(profile)),
             Connected: () => State.Remote.Connected);
+    }
+
+    async Task RefreshPanesAsync()
+    {
+        await State.Left.RefreshAsync();
+        await State.Right.RefreshAsync();
     }
 
     void OnSettingsChanged(DaylightCommander.Domain.Settings.AppSettings _) =>

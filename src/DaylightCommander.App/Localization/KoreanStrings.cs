@@ -352,6 +352,7 @@ public sealed class KoreanStrings : IAppStrings
     public string SyncConflictLeft(string size, string modified) => $"왼쪽: {size} · {modified}";
     public string SyncConflictRight(string size, string modified) => $"오른쪽: {size} · {modified}";
     public string ContextReveal => "파일 관리자에서 보기";
+    public string ContextCopyPath => "전체 경로 복사";
 
     public string FileErrorText(FileError error) => error switch
     {

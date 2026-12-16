@@ -32,6 +32,7 @@ public partial class DirectoryTreeView : UserControl
     Point _pressPoint;
     TreeRow? _pressRow;
     TreeRow? _menuRow;
+    bool _menuNative;
     bool _dragging;
     Border? _dropRow;
 
@@ -79,6 +80,7 @@ public partial class DirectoryTreeView : UserControl
             // 우클릭한 폴더가 곧 선택된 폴더다: 이미 그 폴더가 아니면 먼저 그리로 이동해 강조가 따라오게 한다. 메뉴는 놓을 때 연다.
             // 이동하면 줄이 다시 그려져 놓을 때의 이벤트 대상이 바뀌므로, 누른 줄을 기억해 두었다가 그 줄의 메뉴를 연다.
             _menuRow = RowAt(source);
+            _menuNative = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             if (_menuRow is { Selected: false } target) vm.Select(target);
             return;
         }
@@ -140,12 +142,23 @@ public partial class DirectoryTreeView : UserControl
         else if (e.InitialPressMouseButton == MouseButton.Right && _menuRow is { } menuRow)
         {
             _menuRow = null;
-            ShowContextMenu(vm, menuRow);
+            var native = _menuNative;
+            _menuNative = false;
+            if (native && OperatingSystem.IsWindows() && !DaylightCommander.Domain.Locations.IsRemote(menuRow.Path))
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowNativeMenu(vm, menuRow)); // Shift+우클릭: OS 기본 메뉴
+            else ShowContextMenu(vm, menuRow);
             e.Handled = true;
         }
     }
 
     // --- 우클릭 메뉴 ---
+
+    void ShowNativeMenu(DirectoryTreeViewModel vm, TreeRow row)
+    {
+        var result = WindowsShellMenu.ShowForItems([row.Path]);
+        if (result == WindowsShellMenu.Result.NotShown) ShowContextMenu(vm, row);
+        else if (result == WindowsShellMenu.Result.Invoked) _ = vm.ReloadAllAsync();
+    }
 
     async void ShowContextMenu(DirectoryTreeViewModel vm, TreeRow row)
     {
@@ -167,6 +180,7 @@ public partial class DirectoryTreeView : UserControl
         Add(s.CmdProperties, () => vm.Properties(row));
         Add(s.ContextBookmark, () => vm.ToggleBookmark(row));
         Add(s.ContextReveal, () => vm.Reveal(row));
+        Add(s.ContextCopyPath, () => _ = FileClipboardBridge.CopyTextAsync(this, row.Path));
         Add(s.PaneRefreshTooltip, () => _ = vm.ReloadAllAsync());
         ContextPopup.IsOpen = true;
     }

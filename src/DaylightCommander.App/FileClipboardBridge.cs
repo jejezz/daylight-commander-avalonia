@@ -56,6 +56,13 @@ internal static class FileClipboardBridge
         catch (Exception) { return false; }
     }
 
+    /// <summary>글자를 시스템 클립보드에 담는다 (경로 복사).</summary>
+    public static async Task CopyTextAsync(Visual source, string text)
+    {
+        if (TopLevel.GetTopLevel(source)?.Clipboard is not { } clipboard) return;
+        await Try(() => clipboard.SetTextAsync(text));
+    }
+
     static async Task PublishAsync(Visual source, IReadOnlyList<string> paths)
     {
         if (paths.Count == 0 || TopLevel.GetTopLevel(source)?.Clipboard is not { } clipboard) return;
