@@ -285,6 +285,7 @@ public partial class PaneView : UserControl
             AddPaste();
             ContextItems.Children.Add(MenuSeparator());
             Add(s.CmdNewFolder + " (F7)", act.NewFolder);
+            Add(s.CmdNewFile + " (Ctrl+N)", act.NewFile);
             popup.IsOpen = true;
             return;
         }
