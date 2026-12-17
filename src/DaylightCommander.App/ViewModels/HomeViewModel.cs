@@ -173,6 +173,7 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
             },
             CanPaste: visual => FileClipboardBridge.CanPasteAsync(visual, State),
             NewFolder: On(() => State.RequestName(NameMode.NewFolder)),
+            NewFile: On(() => State.RequestName(NameMode.NewFile)),
             RefreshPanes: () => _ = RefreshPanesAsync(),
             Drop: (paths, destination, mode) => State.Drop(paths, destination, mode, side),
             Connect: (profile, scheme) => { State.Activate(side); State.RequestConnect(profile, scheme); },
