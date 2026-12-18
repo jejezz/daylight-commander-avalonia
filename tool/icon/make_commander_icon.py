@@ -90,7 +90,7 @@ def main() -> None:
     print('glyph    assets/icon/source_glyph.png')
 
     gi.gradient = cream_plate      # 판 색: 크림 단색
-    gi.MAC_GLYPH = 620
+    gi.MAC_GLYPH = 730
     gi.DESKTOP_GLYPH_FRACTION = 0.80
     gi.WINDOWS_GLYPH_FRACTION = 1.0
 
