@@ -9,6 +9,9 @@ C#/Avalonia 파일 매니저. 계획·결정·위험은 [ROADMAP.md](ROADMAP.md)
   (Avalonia의 `Application` 클래스와 이름 충돌을 피함). Domain/Services/Data/App/Tests 프로젝트가 있다.
 - **NativeAOT가 기본 배포 형태.** 의존성을 추가할 때마다 `scripts\publish-aot.ps1`로 AOT 게시가 되는지 확인한다.
   JSON은 `System.Text.Json` 소스 생성기, P/Invoke는 `LibraryImport`. 뷰모델은 `CommunityToolkit.Mvvm`.
+- 앱 아이콘은 겹친 노란 폴더 두 개 + 오른쪽 아래 고양이 발자국 도장이다(2026-12-18, 규약 icons.md의 "도장 방식"). `python3 tool/icon/make_commander_icon.py`가 직접 그려
+  `assets/icon/`, `src/DaylightCommander.App/Assets/app_icon.ico·png`, `installer/macos/app_icon_1024.png`(`package-macos.sh`가 .icns로 만든다), `installer/linux/app_icon.png`을 만든다.
+  판은 크림색 단색, Windows·Linux는 판 없이 폴더만. 손으로 고치지 않는다. `tool/icon/generate_icons.py`는 공통 파일 사본이라 건드리지 않는다(고양이 원본은 쓰지 않는다).
 - 정체성·버전은 `Directory.Build.props` 하나 (`AppIdentity`/`AppVersion`이 어셈블리 메타데이터로 읽음).
   식별자 `art.zoomon.daylightcommander.avalonia`, 설정 폴더 `DaylightCommanderAvalonia`, 실행 파일 `DaylightCommander`.
 - **개발 흐름 (코딩 → 테스팅 → 릴리징, `conventions/branching.md`)**: 계획 → 소스 → 단위 테스트와 가능한 자체 검증까지 Claude가 worktree 브랜치에서
