@@ -3,7 +3,7 @@
 
     python3 tool/icon/make_commander_icon.py
 
-겹친 노란 폴더 두 개(2단 파일 매니저) + 오른쪽 아래 고양이 발자국 도장. 그림은 이 파일이 직접 그린다
+옆으로 긴 노란 폴더 하나(도장이 아래로 삐져나와 높이가 약 91%) + 오른쪽 아래 고양이 발자국 도장. 그림은 이 파일이 직접 그린다
 (고양이 원본 이미지가 필요 없다). 그린 글리프를 assets/icon/source_glyph.png(1024px)에 저장하고,
 플랫폼별 크기·모양은 generate_icons.py의 함수를 그대로 쓴다. 다른 점은 둘이다:
   - 판(plate)은 보라 그라디언트 대신 크림색 단색이다.
@@ -63,6 +63,8 @@ def stroke(d, xy, w, fill) -> None:
         circle(d, xy[i], xy[i + 1], w / 2, fill)
 
 
+Y0 = 13              # 폴더 위쪽 (180 좌표)
+H = 116              # 폴더 높이. 도장이 폴더 아래로 삐져나와 전체 높이(약 91%)를 채운다
 STAMP_PX = 388.5     # 도장 바깥 지름(마스터 1024px 기준). daylight-pdf 아이콘의 값이며 모든 앱이 같다 (conventions/icons.md)
 
 
@@ -80,8 +82,7 @@ def draw_glyph() -> Image.Image:
 def _draw(sc: float) -> tuple[Image.Image, float]:
     page = Image.new('RGBA', (SS, SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(page)
-    d.polygon(pts(10, 20, 52, 20, 62, 33, 118, 33, 118, 124, 10, 124), fill=AMBER_DARK)   # 뒤 폴더 (왼쪽 단)
-    d.polygon(pts(52, 52, 92, 52, 102, 65, 170, 65, 170, 168, 52, 168), fill=AMBER)       # 앞 폴더 (오른쪽 단)
+    d.polygon(pts(10, Y0, 62, Y0, 74, Y0 + 14, 170, Y0 + 14, 170, Y0 + H, 10, Y0 + H), fill=AMBER)   # 옆으로 긴 폴더 하나
     page = page.rotate(6, resample=Image.BICUBIC, center=(90 * K, 90 * K))  # -6° (반시계)
 
     d = ImageDraw.Draw(page)
