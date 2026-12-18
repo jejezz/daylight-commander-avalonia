@@ -80,8 +80,8 @@ def draw_glyph() -> Image.Image:
 def _draw(sc: float) -> tuple[Image.Image, float]:
     page = Image.new('RGBA', (SS, SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(page)
-    d.polygon(pts(10, 50, 52, 50, 62, 62, 118, 62, 118, 138, 10, 138), fill=AMBER_DARK)   # 뒤 폴더 (왼쪽 단)
-    d.polygon(pts(52, 74, 92, 74, 102, 86, 170, 86, 170, 158, 52, 158), fill=AMBER)       # 앞 폴더 (오른쪽 단)
+    d.polygon(pts(10, 20, 52, 20, 62, 33, 118, 33, 118, 124, 10, 124), fill=AMBER_DARK)   # 뒤 폴더 (왼쪽 단)
+    d.polygon(pts(52, 52, 92, 52, 102, 65, 170, 65, 170, 168, 52, 168), fill=AMBER)       # 앞 폴더 (오른쪽 단)
     page = page.rotate(6, resample=Image.BICUBIC, center=(90 * K, 90 * K))  # -6° (반시계)
 
     d = ImageDraw.Draw(page)
