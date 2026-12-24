@@ -62,10 +62,11 @@ public sealed class HomeState : IDisposable
     /// 작업 스레드에서 끝난 작업이 패널을 새로 읽을 때, 패널 상태를 바꾸는 코드를 UI 스레드에서 돌리게 하는 함수.
     /// 패널 상태는 UI 스레드에서만 바꾼다는 약속을 지키려는 것이다. 기본은 그 자리에서 실행 (테스트).
     /// </param>
+    /// <param name="pollInterval">패널이 보는 폴더를 이 간격으로 다시 읽어 밖에서 바뀐 것을 반영한다. null이면 하지 않는다 (테스트).</param>
     public HomeState(string leftPath, string rightPath, PaneController.ListDirectory list,
         FileOperations? ops = null, Func<Func<Task>, Task>? runOnUi = null,
         SettingsController? settings = null, ExternalEditorLauncher? editor = null, IFileOpener? opener = null, IFileRevealer? revealer = null, ITerminalLauncher? terminal = null,
-        RemoteSessions? remote = null, Func<DoveZipBridge?>? findDoveZip = null)
+        RemoteSessions? remote = null, Func<DoveZipBridge?>? findDoveZip = null, TimeSpan? pollInterval = null)
     {
         _opener = opener ?? new OpenWithDefaultApp();
         _revealer = revealer ?? new FileReveal();
@@ -90,6 +91,19 @@ public sealed class HomeState : IDisposable
             await Right.RefreshAsync();
         }));
         Queue.ConflictChanged += () => ModalChanged?.Invoke();
+        if (pollInterval is { } interval)
+        {
+            _pollers = [new FolderPoller(Left, list, onUi), new FolderPoller(Right, list, onUi)];
+            foreach (var poller in _pollers) poller.Start(interval);
+        }
+    }
+
+    readonly FolderPoller[] _pollers = [];
+
+    /// <summary>창이 최소화된 동안 폴더를 다시 읽지 않게 한다.</summary>
+    public void PausePolling(bool paused)
+    {
+        foreach (var poller in _pollers) poller.Paused = paused;
     }
 
     /// <summary>연결된 원격 서버들 (여러 창이 나눠 쓸 수 있게 밖에서 주입할 수 있다).</summary>
@@ -795,5 +809,9 @@ public sealed class HomeState : IDisposable
         return zipPath;
     }
 
-    public void Dispose() => Queue.Dispose();
+    public void Dispose()
+    {
+        foreach (var poller in _pollers) poller.Dispose();
+        Queue.Dispose();
+    }
 }

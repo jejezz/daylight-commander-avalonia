@@ -17,7 +17,7 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
         _settings = settings;
         State = new HomeState(leftPath, rightPath, (path, ct) => list.InvokeAsync(path, ct),
             runOnUi: work => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(work),
-            settings: settings, remote: remote);
+            settings: settings, remote: remote, pollInterval: TimeSpan.FromSeconds(1));
         Left = new PaneViewModel(State.Left, settings, PaneSide.Left)
         {
             ActivateRequested = () => State.Activate(PaneSide.Left),

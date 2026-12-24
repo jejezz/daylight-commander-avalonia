@@ -65,6 +65,7 @@ public partial class PaneView : UserControl
         // 툴바 폭이나 단추 크기(글자 크기 배율)가 바뀌면 한 줄에 들어가는지 다시 본다.
         ToolBar.SizeChanged += (_, _) => FitToolBar();
         ToolButtons.SizeChanged += (_, _) => FitToolBar();
+        StatusBar.SizeChanged += (_, e) => DiskHost.IsVisible = e.NewSize.Width >= UiScale.Scaled(320);
         ViewButton.Click += (_, _) => { FillView(); ViewPopup.IsOpen = true; };
 
         // 끌어다 놓기: 이 패널 어디든 목적지가 된다.
@@ -150,13 +151,14 @@ public partial class PaneView : UserControl
         if (_hooked is not null) _hooked.PropertyChanged += OnVmChanged;
     }
 
-    /// <summary>격자 보기에서 커서가 보이도록 스크롤한다 (목록 보기는 ListBox가 선택을 따라간다).</summary>
+    /// <summary>커서가 옮겨 갔거나 보기 방식이 바뀌면 커서가 보이도록 스크롤한다.</summary>
     void OnVmChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(PaneViewModel.Cursor) or nameof(PaneViewModel.Rows)) || Vm is not { IsGrid: true } vm) return;
+        if (e.PropertyName is not (nameof(PaneViewModel.Cursor) or nameof(PaneViewModel.Rows) or nameof(PaneViewModel.ViewMode)) || Vm is not { } vm) return;
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
-            if (vm.CursorRow is >= 0 and var row) Tiles.ScrollIntoView(row);
+            if (!vm.IsGrid) { if (vm.Cursor is { } cursor) Entries.ScrollIntoView(cursor); }
+            else if (vm.CursorRow is >= 0 and var row) Tiles.ScrollIntoView(row);
         }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
