@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DaylightCommander.Domain;
 using DaylightCommander.Domain.Settings;
@@ -16,6 +17,11 @@ public partial class PaneViewModel : ObservableObject, IDisposable
     IReadOnlyList<FileEntry>? _shownEntries;
     Dictionary<string, EntryItem> _byPath = [];
     IReadOnlySet<string> _shownSelection = new HashSet<string>();
+    IReadOnlySet<string>? _syncedSelection; // 마지막으로 화면에 반영한 PaneState.Selected (같은 객체면 다시 계산하지 않는다)
+    long _selectedBytes;
+    string? _shownPath;
+    ObservableCollection<EntryItem> _items = [];
+    ObservableCollection<TileRow> _rows = [];
 
     readonly SettingsController? _settings;
 
@@ -96,8 +102,20 @@ public partial class PaneViewModel : ObservableObject, IDisposable
     void RebuildRows()
     {
         Columns = ViewMode.Columns(_gridWidth);
-        Rows = !IsGrid ? []
-            : Items.Chunk(Columns).Select(chunk => new TileRow(chunk)).ToList();
+        Rows = _rows = !IsGrid ? [] : new(Items.Chunk(Columns).Select(chunk => new TileRow(chunk)));
+    }
+
+    /// <summary>항목 몇 개만 바뀌었을 때: 내용이 달라진 행만 바꿔 보던 자리를 지킨다.</summary>
+    void PatchRows()
+    {
+        if (!IsGrid) return;
+        var chunks = Items.Chunk(Columns).ToList();
+        for (var i = 0; i < chunks.Count; i++)
+        {
+            if (i >= _rows.Count) _rows.Add(new TileRow(chunks[i]));
+            else if (!_rows[i].Items.SequenceEqual(chunks[i])) _rows[i] = new TileRow(chunks[i]);
+        }
+        while (_rows.Count > chunks.Count) _rows.RemoveAt(_rows.Count - 1);
     }
 
     /// <summary>커서가 있는 타일 행의 번호 (격자 보기에서 스크롤할 때 쓴다). 없으면 -1.</summary>
@@ -109,6 +127,7 @@ public partial class PaneViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _controller.StateChanged -= Apply;
+        _diskVersion++; // 기다리던 용량 읽기를 버린다
         Strings.Changed -= OnLanguageChanged;
         if (_settings is not null) _settings.Changed -= OnSettingsChanged;
     }
@@ -165,14 +184,21 @@ public partial class PaneViewModel : ObservableObject, IDisposable
         if (rebuilt)
         {
             _shownEntries = s.VisibleEntries;
-            var items = s.VisibleEntries.Select(e => new EntryItem(e) { DiffStatus = DiffLookup?.Invoke(e.Path) }).ToList();
+            var items = s.VisibleEntries.Select(ItemFor).ToList();
             _byPath = items.ToDictionary(i => i.Path);
-            _shownSelection = new HashSet<string>();
-            foreach (var tile in items) ApplyTile(tile);
-            Items = items;
-            RebuildRows();
+            // 같은 폴더에서 몇 줄만 달라졌으면 그 줄만 끼우고 뺀다 (보던 자리가 남는다).
+            if (s.CurrentPath == _shownPath && ListPatch.TryApply(_items, items)) PatchRows();
+            else
+            {
+                Items = _items = new(items);
+                RebuildRows();
+                // 목록 컨트롤은 새 목록에서 선택을 잃는다. 커서 항목이 옛 객체 그대로여도 다시 가리키게 비워 둔다.
+                Cursor?.IsCursor = false;
+                Cursor = null;
+            }
+            _shownPath = s.CurrentPath;
         }
-        SyncSelection(s);
+        SyncSelection(s, rebuilt);
 
         Message = s.Loading ? Strings.Current.PaneLoading
             : Items.Count == 0 ? (s.QuickFilter.Length > 0 ? Strings.Current.PaneNoMatches : Strings.Current.PaneEmpty)
@@ -180,6 +206,7 @@ public partial class PaneViewModel : ObservableObject, IDisposable
         StatusText = s.Error is { } error
             ? Strings.Current.PaneOpenError(Strings.Current.FileErrorText(error))
             : s.Loading ? "" : Summary(s);
+        RefreshDiskSpace(s);
         FilterText = s.QuickFilter.Length > 0 ? Strings.Current.PaneFilter(s.QuickFilter) : "";
 
         NameHeader = Header(Strings.Current.ColumnName, SortField.Name, s);
@@ -198,27 +225,47 @@ public partial class PaneViewModel : ObservableObject, IDisposable
         if (cursor is not null) cursor.IsCursor = true;
     }
 
-    /// <summary>바뀐 선택만 항목에 반영한다 (항목이 수만 개여도 선택이 바뀐 만큼만 일한다).</summary>
-    void SyncSelection(PaneState s)
+    /// <summary>목록의 한 줄. 같은 항목이 이미 있으면 그 객체를 이어 쓴다 (썸네일·선택 표시가 남고 줄이 깜빡이지 않는다).</summary>
+    EntryItem ItemFor(FileEntry entry)
     {
+        if (_byPath.TryGetValue(entry.Path, out var item) && item.IsDirectory == entry.IsDirectory && item.Name == entry.Name)
+        {
+            if (item.Entry != entry) item.Update(entry);
+        }
+        else
+        {
+            item = new EntryItem(entry) { IsSelected = _shownSelection.Contains(entry.Path) };
+            ApplyTile(item);
+        }
+        item.DiffStatus = DiffLookup?.Invoke(entry.Path);
+        return item;
+    }
+
+    /// <summary>표시한(선택한) 항목이 보이는 목록에 있다. 이때 커서 행은 바탕 대신 테두리로 그려 표시한 행과 구분한다.</summary>
+    [ObservableProperty] public partial bool HasMarks { get; set; }
+
+    /// <summary>바뀐 선택만 항목에 반영한다. 목록도 선택도 그대로면(커서만 옮길 때) 아무 일도 하지 않는다.</summary>
+    void SyncSelection(PaneState s, bool rebuilt)
+    {
+        if (!rebuilt && ReferenceEquals(s.Selected, _syncedSelection)) return;
+        _syncedSelection = s.Selected;
         var visibleSelected = s.Selected.Where(_byPath.ContainsKey).ToHashSet();
         foreach (var path in _shownSelection.Except(visibleSelected))
             if (_byPath.TryGetValue(path, out var gone)) gone.IsSelected = false;
         foreach (var path in visibleSelected.Except(_shownSelection))
             _byPath[path].IsSelected = true;
         _shownSelection = visibleSelected;
+        _selectedBytes = visibleSelected.Sum(path => _byPath[path].Entry.SizeBytes ?? 0L);
+        HasMarks = visibleSelected.Count > 0;
     }
 
-    static string Summary(PaneState s)
+    string Summary(PaneState s)
     {
         var text = Strings.Current.PaneItemCount(s.VisibleEntries.Count);
-        var picked = s.VisibleEntries.Where(e => s.Selected.Contains(e.Path)).ToList();
-        // 표시한 항목이 없으면 커서가 놓인 항목 하나를 고른 것으로 본다 (한 개를 눌러 고른 경우).
-        if (picked.Count == 0 && s.CursorEntry is { } current) picked.Add(current);
-        if (picked.Count == 0) return text;
-        text += " · " + Strings.Current.PaneSelectedCount(picked.Count);
-        var bytes = picked.Sum(e => e.SizeBytes ?? 0L);
-        return bytes > 0 ? $"{text} ({BytesFormat.Format(bytes)})" : text;
+        // 표시한 항목만 센다. 커서만 놓인 항목은 선택이 아니다.
+        if (_shownSelection.Count == 0) return text;
+        text += " · " + Strings.Current.PaneSelectedCount(_shownSelection.Count);
+        return _selectedBytes > 0 ? $"{text} ({BytesFormat.Format(_selectedBytes)})" : text;
     }
 
     static string Header(string title, SortField field, PaneState s) =>

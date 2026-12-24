@@ -52,14 +52,18 @@ public sealed class PaneController
     /// <summary>처음 한 번 현재 경로를 읽는다.</summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
-        var entries = await ReadAsync(State.CurrentPath, ct);
+        var path = State.CurrentPath;
+        var entries = await ReadAsync(path, ct, onlyWhileCurrent: true);
+        if (State.CurrentPath != path) return; // 읽는 사이에 다른 폴더로 이동했다
         Update(s => s with { Entries = entries ?? [], Loading = false });
     }
 
     /// <summary>같은 경로를 다시 읽는다. <paramref name="focus"/>가 주어지고 목록에 있으면 커서를 거기로 옮긴다.</summary>
     public async Task RefreshAsync(string? focus = null, CancellationToken ct = default)
     {
-        var entries = await ReadAsync(State.CurrentPath, ct);
+        var path = State.CurrentPath;
+        var entries = await ReadAsync(path, ct, onlyWhileCurrent: true);
+        if (State.CurrentPath != path) return; // 읽는 사이에 다른 폴더로 이동했다: 옛 폴더의 목록으로 덮어쓰지 않는다
         if (entries is null)
         {
             // 읽을 수 없다. 보던 폴더가 지워지거나 옮겨진 것이면 남아 있는 가장 가까운 상위 폴더로 간다 (원본과 같다).
@@ -72,9 +76,43 @@ public sealed class PaneController
             Entries = entries,
             Error = null,
             Selected = s.Selected.Intersect(entries.Select(e => e.Path)),
-            CursorPath = focus is not null && entries.Any(e => e.Path == focus) ? focus : s.CursorPath,
+            CursorPath = focus is not null && entries.Any(e => e.Path == focus) ? focus : SurvivingCursor(s, entries),
             AnchorPath = null,
         });
+    }
+
+    /// <summary>
+    /// 밖에서 바뀐 목록을 조용히 반영한다 (<see cref="FolderPoller"/>). 보이던 오류는 그대로 둔다.
+    /// <paramref name="seen"/>은 읽기 시작할 때의 상태다: 그 뒤로 이동했거나 다시 읽었으면 이 결과가 더 옛것일 수 있어 버린다.
+    /// </summary>
+    internal void ApplyExternalChange(PaneState seen, IReadOnlyList<FileEntry> entries)
+    {
+        if (State.CurrentPath != seen.CurrentPath || !ReferenceEquals(State.Entries, seen.Entries)) return;
+        Update(s =>
+        {
+            var alive = entries.Select(e => e.Path).ToHashSet();
+            return s with
+            {
+                Entries = entries,
+                Selected = s.Selected.IsEmpty ? s.Selected : s.Selected.Intersect(alive),
+                CursorPath = SurvivingCursor(s, entries),
+                AnchorPath = s.AnchorPath is { } anchor && alive.Contains(anchor) ? anchor : null,
+            };
+        });
+    }
+
+    /// <summary>
+    /// 목록이 <paramref name="entries"/>로 바뀐 뒤 커서를 둘 항목. 커서 항목이 남아 있으면 그대로, 사라졌으면 보이던 순서로
+    /// 그다음(없으면 그 앞) 항목이다.
+    /// </summary>
+    static string? SurvivingCursor(PaneState s, IReadOnlyList<FileEntry> entries)
+    {
+        var alive = entries.Select(e => e.Path).ToHashSet();
+        if (s.CursorPath is { } path && alive.Contains(path)) return path;
+        var visible = s.VisibleEntries;
+        for (var i = Math.Max(s.CursorIndex, 0); i < visible.Count; i++) if (alive.Contains(visible[i].Path)) return visible[i].Path;
+        for (var i = s.CursorIndex - 1; i >= 0; i--) if (alive.Contains(visible[i].Path)) return visible[i].Path;
+        return s.CursorPath;
     }
 
     public async Task NavigateToAsync(string path, CancellationToken ct = default)
@@ -259,7 +297,8 @@ public sealed class PaneController
         return picked.Count > 0 ? picked : s.CursorEntry is { } c ? [c] : [];
     }
 
-    async Task<IReadOnlyList<FileEntry>?> ReadAsync(string path, CancellationToken ct)
+    /// <param name="onlyWhileCurrent">true면 읽는 사이에 다른 폴더로 옮겨 갔을 때 오류를 띄우지 않는다 (지금 폴더의 오류가 아니다).</param>
+    async Task<IReadOnlyList<FileEntry>?> ReadAsync(string path, CancellationToken ct, bool onlyWhileCurrent = false)
     {
         try
         {
@@ -267,7 +306,7 @@ public sealed class PaneController
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            Fail(e, path);
+            if (!onlyWhileCurrent || State.CurrentPath == path) Fail(e, path);
             return null;
         }
     }

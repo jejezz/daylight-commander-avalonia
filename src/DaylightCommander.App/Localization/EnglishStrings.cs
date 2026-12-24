@@ -61,6 +61,8 @@ public sealed class EnglishStrings : IAppStrings
     public string PaneSelectedCount(int count) => $"{count} selected";
     public string DragGhostOthers(int others) => $" and {others} more";
     public string PaneFilter(string query) => $"Filter: {query}";
+    public string PaneDiskFree(string free) => $"{free} free";
+    public string PaneDiskTooltip(string free, string total, int usedPercent) => $"{free} free of {total} ({usedPercent}% used)";
     public string PaneBackTooltip => "Back";
     public string PaneForwardTooltip => "Forward";
     public string PaneUpTooltip => "Parent Folder";

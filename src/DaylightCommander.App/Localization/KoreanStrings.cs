@@ -61,6 +61,8 @@ public sealed class KoreanStrings : IAppStrings
     public string PaneSelectedCount(int count) => $"선택 {count}개";
     public string DragGhostOthers(int others) => $" 외 {others}개";
     public string PaneFilter(string query) => $"필터: {query}";
+    public string PaneDiskFree(string free) => $"{free} 남음";
+    public string PaneDiskTooltip(string free, string total, int usedPercent) => $"{total} 중 {free} 사용 가능 ({usedPercent}% 사용)";
     public string PaneBackTooltip => "뒤로";
     public string PaneForwardTooltip => "앞으로";
     public string PaneUpTooltip => "상위 폴더";

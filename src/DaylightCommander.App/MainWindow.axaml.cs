@@ -387,6 +387,10 @@ public partial class MainWindow : Window
         _home.State.ViewRequested += path => Avalonia.Threading.Dispatcher.UIThread.Post(() => ViewerWindow.Open(path, this));
         _home.State.Queue.ConflictChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(SyncConflict);
         Closed += (_, _) => _home.Dispose();
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty) _home.State.PausePolling(WindowState == WindowState.Minimized);
+        };
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnTextInput, RoutingStrategies.Bubble | RoutingStrategies.Tunnel);
 
