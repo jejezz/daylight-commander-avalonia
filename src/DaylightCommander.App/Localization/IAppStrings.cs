@@ -72,6 +72,9 @@ public interface IAppStrings
     string PaneSelectedCount(int count);
     string DragGhostOthers(int others);
     string PaneFilter(string query);
+    /// <summary>상태 표시줄의 디스크 용량. 값은 이미 단위까지 붙은 글이다 (<c>120.3 GB</c>).</summary>
+    string PaneDiskFree(string free);
+    string PaneDiskTooltip(string free, string total, int usedPercent);
     string PaneBackTooltip { get; }
     string PaneForwardTooltip { get; }
     string PaneUpTooltip { get; }

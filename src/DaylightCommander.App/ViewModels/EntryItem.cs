@@ -7,7 +7,21 @@ namespace DaylightCommander.App.ViewModels;
 /// <summary>목록 한 줄. 도메인 <see cref="FileEntry"/>에 화면용 문자열과 선택 표시를 더한 것.</summary>
 public sealed partial class EntryItem(FileEntry entry) : ObservableObject
 {
-    public FileEntry Entry { get; } = entry;
+    public FileEntry Entry { get; private set; } = entry;
+
+    /// <summary>같은 항목의 크기·수정일·숨김이 바뀌었다. 줄을 새로 만들지 않고 값만 바꾼다. 썸네일은 새로 만들 때까지 옛것을 둔다.</summary>
+    public void Update(FileEntry entry)
+    {
+        Entry = entry;
+        OnPropertyChanged(nameof(SizeText));
+        OnPropertyChanged(nameof(ModifiedText));
+        OnPropertyChanged(nameof(RowOpacity));
+        if (Thumbnail is null) return;
+        CancelThumbnail();
+        var cts = _thumbCts = new CancellationTokenSource();
+        _ = LoadThumbnailAsync(_thumbSize, cts);
+    }
+
     public string Path => Entry.Path;
     public string Name => Entry.Name;
     public bool IsDirectory => Entry.IsDirectory;
@@ -19,11 +33,11 @@ public sealed partial class EntryItem(FileEntry entry) : ObservableObject
     /// <summary>격자 큰 아이콘의 확장자 배지 글자 (없으면 null).</summary>
     public string? BadgeText { get; } = Icons.FileIcons.BadgeFor(entry.Name, entry.IsDirectory);
     public double RowOpacity => Entry.IsHidden ? 0.5 : 1.0;
-    public string SizeText { get; } = BytesFormat.Format(entry.SizeBytes);
+    public string SizeText => BytesFormat.Format(Entry.SizeBytes);
 
     /// <summary>수정일은 로컬 시간의 <c>yyyy-MM-dd HH:mm</c> (원본 형식).</summary>
-    public string ModifiedText { get; } =
-        entry.ModifiedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "--";
+    public string ModifiedText =>
+        Entry.ModifiedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "--";
 
     /// <summary>선택된 항목 (커서와는 별개). 행 글자가 주색이 되고 배경이 옅게 깔린다.</summary>
     [ObservableProperty] public partial bool IsSelected { get; set; }

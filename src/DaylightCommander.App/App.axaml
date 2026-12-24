@@ -425,6 +425,22 @@
             <Setter Property="Foreground" Value="{DynamicResource AppDanger}" />
         </Style>
 
+        <!-- 상태 표시줄의 디스크 용량 막대. 남은 용량이 10% 아래면 위험색 -->
+        <Style Selector="Border.diskbar">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource AppStrokeStrong}" />
+        </Style>
+        <Style Selector="Border.diskused">
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background" Value="{DynamicResource AppPrimary}" />
+        </Style>
+        <Style Selector="Border.diskused.low">
+            <Setter Property="Background" Value="{DynamicResource AppDanger}" />
+        </Style>
+
         <!-- 상태 표시줄의 오류: 위험색 -->
         <Style Selector="Border.error TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AppDanger}" />

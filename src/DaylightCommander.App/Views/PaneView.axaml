@@ -129,7 +129,8 @@
         <Grid Grid.Row="2">
             <!-- 선택(커서)은 컨트롤러가 정한다: 클릭은 코드 비하인드가 컨트롤러로 보내고, 목록은 따라 그리기만 한다 -->
             <!-- Focusable: Avalonia 12의 ListBox는 스스로 초점을 받지 않아 Focus()가 실패한다. 빈 곳을 누르거나 경로 표시줄에서 빠져나올 때 초점을 받게 한다 -->
-            <ListBox x:Name="Entries" Focusable="True" ItemsSource="{Binding Items}" IsVisible="{Binding IsList}" SelectedItem="{Binding Cursor, Mode=OneWay}"
+            <!-- AutoScrollToSelectedItem을 끈다: 커서보다 위에 파일이 생겨 번호만 밀려도 커서로 튄다. 스크롤은 커서가 옮겨 갔을 때 코드 비하인드가 한다 -->
+            <ListBox x:Name="Entries" Focusable="True" AutoScrollToSelectedItem="False" ItemsSource="{Binding Items}" IsVisible="{Binding IsList}" SelectedItem="{Binding Cursor, Mode=OneWay}"
                      Background="Transparent" BorderThickness="0" Padding="0" Classes="entries" Classes.marking="{Binding HasMarks}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:EntryItem">
@@ -203,12 +204,22 @@
         <!-- 상태 표시줄: 오류가 있으면 오류 문구(눌러서 닫기), 없으면 항목 수 -->
         <Border Grid.Row="3" x:Name="StatusBar" Classes.error="{Binding HasError}"
                 BorderBrush="{DynamicResource AppStroke}" BorderThickness="0,1,0,0" Padding="12,6">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock Grid.Column="0" Text="{Binding StatusText}" FontSize="{DynamicResource FsSmall}"
                            Foreground="{DynamicResource AppTextMid}" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Grid.Column="1" Text="{Binding FilterText}" FontSize="{DynamicResource FsSmall}" Margin="12,0,0,0"
                            Foreground="{DynamicResource AppPrimary}"
                            IsVisible="{Binding FilterText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                <!-- 디스크 용량: 쓴 만큼 찬 막대와 남은 용량. 좁은 패널에서는 숨긴다 (코드 비하인드) -->
+                <Panel Grid.Column="2" x:Name="DiskHost" Margin="12,0,0,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Background="Transparent" IsVisible="{Binding HasDiskSpace}"
+                                ToolTip.Tip="{Binding DiskTooltip}">
+                        <Border Classes="diskbar" Width="{x:Static vm:PaneViewModel.DiskBarWidth}">
+                            <Border Classes="diskused" Classes.low="{Binding IsDiskLow}" Width="{Binding DiskUsedWidth}"/>
+                        </Border>
+                        <TextBlock Text="{Binding DiskText}" FontSize="{DynamicResource FsSmall}" Foreground="{DynamicResource AppTextMid}"/>
+                    </StackPanel>
+                </Panel>
             </Grid>
         </Border>
     </Grid>
