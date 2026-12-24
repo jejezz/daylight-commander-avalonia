@@ -212,7 +212,7 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
 
     public void RefreshHasTarget()
     {
-        HasTarget = State.ActiveController.TargetEntries().Count > 0;
+        HasTarget = State.ActiveController.State.VisibleEntries.Count > 0; // 고른 항목이 없으면 커서 항목이 대상이라, 보이는 항목이 있으면 늘 대상이 있다
         var cursorIsFile = State.ActiveController.State.CursorEntry is { IsDirectory: false };
         CanView = cursorIsFile;
         CanExtract = State.ActiveController.State.CursorEntry is { IsDirectory: false } z && ArchiveService.IsZip(z.Name) && !Locations.IsRemote(z.Path);

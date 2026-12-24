@@ -16,6 +16,8 @@ public partial class PaneViewModel : ObservableObject, IDisposable
     IReadOnlyList<FileEntry>? _shownEntries;
     Dictionary<string, EntryItem> _byPath = [];
     IReadOnlySet<string> _shownSelection = new HashSet<string>();
+    IReadOnlySet<string>? _syncedSelection; // 마지막으로 화면에 반영한 PaneState.Selected (같은 객체면 다시 계산하지 않는다)
+    long _selectedBytes;
 
     readonly SettingsController? _settings;
 
@@ -172,7 +174,7 @@ public partial class PaneViewModel : ObservableObject, IDisposable
             Items = items;
             RebuildRows();
         }
-        SyncSelection(s);
+        SyncSelection(s, rebuilt);
 
         Message = s.Loading ? Strings.Current.PaneLoading
             : Items.Count == 0 ? (s.QuickFilter.Length > 0 ? Strings.Current.PaneNoMatches : Strings.Current.PaneEmpty)
@@ -198,26 +200,32 @@ public partial class PaneViewModel : ObservableObject, IDisposable
         if (cursor is not null) cursor.IsCursor = true;
     }
 
-    /// <summary>바뀐 선택만 항목에 반영한다 (항목이 수만 개여도 선택이 바뀐 만큼만 일한다).</summary>
-    void SyncSelection(PaneState s)
+    /// <summary>표시한(선택한) 항목이 보이는 목록에 있다. 이때 커서 행은 바탕 대신 테두리로 그려 표시한 행과 구분한다.</summary>
+    [ObservableProperty] public partial bool HasMarks { get; set; }
+
+    /// <summary>바뀐 선택만 항목에 반영한다. 목록도 선택도 그대로면(커서만 옮길 때) 아무 일도 하지 않는다.</summary>
+    void SyncSelection(PaneState s, bool rebuilt)
     {
+        if (!rebuilt && ReferenceEquals(s.Selected, _syncedSelection)) return;
+        _syncedSelection = s.Selected;
         var visibleSelected = s.Selected.Where(_byPath.ContainsKey).ToHashSet();
         foreach (var path in _shownSelection.Except(visibleSelected))
             if (_byPath.TryGetValue(path, out var gone)) gone.IsSelected = false;
         foreach (var path in visibleSelected.Except(_shownSelection))
             _byPath[path].IsSelected = true;
         _shownSelection = visibleSelected;
+        _selectedBytes = visibleSelected.Sum(path => _byPath[path].Entry.SizeBytes ?? 0L);
+        HasMarks = visibleSelected.Count > 0;
     }
 
-    static string Summary(PaneState s)
+    string Summary(PaneState s)
     {
         var text = Strings.Current.PaneItemCount(s.VisibleEntries.Count);
-        var picked = s.VisibleEntries.Where(e => s.Selected.Contains(e.Path)).ToList();
+        var (count, bytes) = (_shownSelection.Count, _selectedBytes);
         // 표시한 항목이 없으면 커서가 놓인 항목 하나를 고른 것으로 본다 (한 개를 눌러 고른 경우).
-        if (picked.Count == 0 && s.CursorEntry is { } current) picked.Add(current);
-        if (picked.Count == 0) return text;
-        text += " · " + Strings.Current.PaneSelectedCount(picked.Count);
-        var bytes = picked.Sum(e => e.SizeBytes ?? 0L);
+        if (count == 0 && s.CursorEntry is { } current) (count, bytes) = (1, current.SizeBytes ?? 0L);
+        if (count == 0) return text;
+        text += " · " + Strings.Current.PaneSelectedCount(count);
         return bytes > 0 ? $"{text} ({BytesFormat.Format(bytes)})" : text;
     }
 
