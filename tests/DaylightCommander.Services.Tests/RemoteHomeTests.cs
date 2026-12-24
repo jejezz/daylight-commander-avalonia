@@ -230,7 +230,7 @@ public sealed class RemoteHomeTests : IAsyncLifetime
             opener: new Opener(p => opened.TrySetResult(p)));
         await _sessions.ConnectAsync(new RemoteConnectRequest("sftp", "alpha", 22, "me", "pw"));
 
-        home.OpenFile(Srv + "/readme.md", PaneSide.Left);
+        _ = home.OpenFile(Srv + "/readme.md", PaneSide.Left);
         var local = await opened.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal("# hi", File.ReadAllText(local));
     }
@@ -244,7 +244,7 @@ public sealed class RemoteHomeTests : IAsyncLifetime
     public async Task 받을_수_없는_원격_파일은_그_패널에_오류가_뜬다()
     {
         await ConnectAndGoAsync();
-        _home.OpenFile(Srv + "/home/me/ghost.txt", PaneSide.Left);
+        _ = _home.OpenFile(Srv + "/home/me/ghost.txt", PaneSide.Left);
         await WaitUntil(() => _home.Left.State.Error is not null);
         Assert.IsType<FileError.NotFound>(_home.Left.State.Error);
     }

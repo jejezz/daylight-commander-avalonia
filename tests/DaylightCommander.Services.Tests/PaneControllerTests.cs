@@ -262,6 +262,44 @@ public class PaneControllerTests
         Assert.Empty(c.State.BackHistory);
     }
 
+    /// <summary>목록 읽기를 원하는 때에 끝낼 수 있는 컨트롤러. "a" 읽기만 <paramref name="slow"/>를 기다린다.</summary>
+    PaneController SlowA(Func<Task<IReadOnlyList<FileEntry>>> slow) =>
+        new(P("a"), (path, _) => path == P("a") ? slow() : Task.FromResult(_fs[path]));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task 새로_읽는_사이에_이동하면_옛_폴더의_결과를_버린다(bool fails)
+    {
+        var reading = new TaskCompletionSource<IReadOnlyList<FileEntry>>();
+        var started = false;
+        var c = SlowA(() => started ? reading.Task : Task.FromResult(_fs[P("a")]));
+        await c.StartAsync();
+        started = true;
+
+        var refresh = c.RefreshAsync();
+        await c.NavigateToAsync(P("b"));
+        if (fails) reading.SetException(new IOException("늦은 오류")); else reading.SetResult([File("a.txt")]);
+        await refresh;
+
+        Assert.Equal(P("b"), c.State.CurrentPath);
+        Assert.Equal(["b.txt", ".h"], c.State.Entries.Select(e => e.Name));
+        Assert.Null(c.State.Error);
+    }
+
+    [Fact]
+    public async Task 처음_읽는_사이에_이동해도_옛_폴더의_결과를_버린다()
+    {
+        var reading = new TaskCompletionSource<IReadOnlyList<FileEntry>>();
+        var c = SlowA(() => reading.Task);
+        var start = c.StartAsync();
+        await c.NavigateToAsync(P("b"));
+        reading.SetResult([File("a.txt")]);
+        await start;
+        Assert.Equal(["b.txt", ".h"], c.State.Entries.Select(e => e.Name));
+        Assert.False(c.State.Loading);
+    }
+
     [Fact]
     public async Task 이동에_성공하면_onVisit이_불린다()
     {

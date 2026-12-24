@@ -52,14 +52,18 @@ public sealed class PaneController
     /// <summary>처음 한 번 현재 경로를 읽는다.</summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
-        var entries = await ReadAsync(State.CurrentPath, ct);
+        var path = State.CurrentPath;
+        var entries = await ReadAsync(path, ct, onlyWhileCurrent: true);
+        if (State.CurrentPath != path) return; // 읽는 사이에 다른 폴더로 이동했다
         Update(s => s with { Entries = entries ?? [], Loading = false });
     }
 
     /// <summary>같은 경로를 다시 읽는다. <paramref name="focus"/>가 주어지고 목록에 있으면 커서를 거기로 옮긴다.</summary>
     public async Task RefreshAsync(string? focus = null, CancellationToken ct = default)
     {
-        var entries = await ReadAsync(State.CurrentPath, ct);
+        var path = State.CurrentPath;
+        var entries = await ReadAsync(path, ct, onlyWhileCurrent: true);
+        if (State.CurrentPath != path) return; // 읽는 사이에 다른 폴더로 이동했다: 옛 폴더의 목록으로 덮어쓰지 않는다
         if (entries is null)
         {
             // 읽을 수 없다. 보던 폴더가 지워지거나 옮겨진 것이면 남아 있는 가장 가까운 상위 폴더로 간다 (원본과 같다).
@@ -259,7 +263,8 @@ public sealed class PaneController
         return picked.Count > 0 ? picked : s.CursorEntry is { } c ? [c] : [];
     }
 
-    async Task<IReadOnlyList<FileEntry>?> ReadAsync(string path, CancellationToken ct)
+    /// <param name="onlyWhileCurrent">true면 읽는 사이에 다른 폴더로 옮겨 갔을 때 오류를 띄우지 않는다 (지금 폴더의 오류가 아니다).</param>
+    async Task<IReadOnlyList<FileEntry>?> ReadAsync(string path, CancellationToken ct, bool onlyWhileCurrent = false)
     {
         try
         {
@@ -267,7 +272,7 @@ public sealed class PaneController
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            Fail(e, path);
+            if (!onlyWhileCurrent || State.CurrentPath == path) Fail(e, path);
             return null;
         }
     }
