@@ -245,19 +245,31 @@ public sealed class HomeStateTests : IAsyncLifetime
     }
 
     [Fact]
-    public void 파일_열기는_기본_앱으로_넘기고_실패하면_그_패널_상태줄에_오류가_뜬다()
+    public async Task 파일_열기는_기본_앱으로_넘기고_실패하면_그_패널_상태줄에_오류가_뜬다()
     {
         var ok = new FakeOpener();
         using var h1 = new HomeState(_left, _right, (p, ct) => _lister.InvokeAsync(p, ct), opener: ok);
-        h1.OpenFile(L("a.txt"), PaneSide.Left);
+        await h1.OpenFile(L("a.txt"), PaneSide.Left);
         Assert.Equal([L("a.txt")], ok.Opened);
         Assert.Null(h1.Left.State.Error);
 
         var failing = new FakeOpener(_ => throw new FileOperationException(new FileError.Other("연결된 앱 없음")));
         using var h2 = new HomeState(_left, _right, (p, ct) => _lister.InvokeAsync(p, ct), opener: failing);
-        h2.OpenFile(L("a.txt"), PaneSide.Right);
+        await h2.OpenFile(L("a.txt"), PaneSide.Right);
         Assert.Equal(new FileError.Other("연결된 앱 없음"), h2.Right.State.Error);
         Assert.Null(h2.Left.State.Error);
+    }
+
+    [Fact]
+    public async Task 파일_열기는_앱이_뜰_때까지_부른_스레드를_붙잡지_않는다()
+    {
+        using var release = new ManualResetEventSlim();
+        using var h = new HomeState(_left, _right, (p, ct) => _lister.InvokeAsync(p, ct),
+            opener: new FakeOpener(_ => release.Wait(TimeSpan.FromSeconds(10))));
+        var opening = h.OpenFile(L("a.txt"), PaneSide.Left);
+        Assert.False(opening.IsCompleted); // 여는 중인데 이미 돌아왔다
+        release.Set();
+        await opening.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     [Fact]

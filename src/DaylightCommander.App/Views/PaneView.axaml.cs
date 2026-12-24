@@ -62,6 +62,9 @@ public partial class PaneView : UserControl
             vm.StepViewMode(e.Delta.Y > 0 ? 1 : -1);
             e.Handled = true;
         }, RoutingStrategies.Tunnel);
+        // 툴바 폭이나 단추 크기(글자 크기 배율)가 바뀌면 한 줄에 들어가는지 다시 본다.
+        ToolBar.SizeChanged += (_, _) => FitToolBar();
+        ToolButtons.SizeChanged += (_, _) => FitToolBar();
         ViewButton.Click += (_, _) => { FillView(); ViewPopup.IsOpen = true; };
 
         // 끌어다 놓기: 이 패널 어디든 목적지가 된다.
@@ -92,6 +95,21 @@ public partial class PaneView : UserControl
                     break;
             }
         };
+    }
+
+    const double PathMinWidth = 100;
+
+    /// <summary>경로 칸이 너무 좁아져 단추와 겹치기 전에, 경로와 그 뒤의 단추 두 개를 툴바 둘째 줄로 내린다.</summary>
+    void FitToolBar()
+    {
+        var rest = PathMinWidth + PathBox.Margin.Left + PathBox.Margin.Right
+            + 2 * (UiScale.Scaled(30) + ToolBarRest.ColumnSpacing);
+        var wrap = ToolBar.Bounds.Width < ToolButtons.DesiredSize.Width + ToolBar.ColumnSpacing + rest;
+        if (wrap == (Grid.GetRow(ToolBarRest) == 1)) return;
+        Grid.SetRow(ToolBarRest, wrap ? 1 : 0);
+        Grid.SetColumn(ToolBarRest, wrap ? 0 : 1);
+        Grid.SetColumnSpan(ToolBarRest, wrap ? 2 : 1);
+        ToolBarRest.Margin = new Thickness(0, wrap ? 4 : 0, 0, 0);
     }
 
     // --- 행 클릭·끌기·우클릭 ---

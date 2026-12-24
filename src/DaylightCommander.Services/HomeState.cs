@@ -312,21 +312,25 @@ public sealed class HomeState : IDisposable
 
     /// <summary>
     /// 파일을 OS 기본 앱으로 연다 (Enter·더블클릭, 원본과 같다). 실패하면 해당 패널의 상태줄에 오류를 띄운다.
+    /// 원격 파일은 임시 폴더로 내려받아 그 사본을 연다.
+    /// OS가 연결된 앱을 찾아 띄우는 동안 창이 멈추지 않게 작업 스레드에서 부르고, 오류만 UI 스레드에서 알린다.
     /// </summary>
-    public void OpenFile(string path, PaneSide side)
+    public async Task OpenFile(string path, PaneSide side)
     {
-        if (Locations.IsRemote(path))
-        {
-            _ = OpenRemoteAsync(path, side, local => _opener.Open(local));
-            return;
-        }
         try
         {
-            _opener.Open(path);
+            var local = Locations.IsRemote(path)
+                ? await RemoteFiles.DownloadToTempAsync(Remote.FileSystemFor(path), path)
+                : path;
+            await Task.Run(() => _opener.Open(local));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Controller(side).ReportError(FileErrors.From(e, path));
+            await _onUi(() =>
+            {
+                Controller(side).ReportError(FileErrors.From(e, path));
+                return Task.CompletedTask;
+            });
         }
     }
 

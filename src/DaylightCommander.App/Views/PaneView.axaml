@@ -6,73 +6,78 @@
              x:Class="DaylightCommander.App.Views.PaneView"
              x:DataType="vm:PaneViewModel">
     <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <!-- 툴바: 뒤로 · 앞으로 · 상위 · 새로고침 | 경로 | 숨김 파일 -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*,Auto,Auto" Margin="6,4" ColumnSpacing="2">
-            <Button Grid.Column="0" Classes="tool" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}"
-                    ToolTip.Tip="{DynamicResource Str.PaneBackTooltip}">
-                <icons:DuoIcon Icon="back"/>
-            </Button>
-            <Button Grid.Column="1" Classes="tool" Command="{Binding ForwardCommand}" IsEnabled="{Binding CanGoForward}"
-                    ToolTip.Tip="{DynamicResource Str.PaneForwardTooltip}">
-                <icons:DuoIcon Icon="forward"/>
-            </Button>
-            <Button Grid.Column="2" Classes="tool" Command="{Binding UpCommand}" IsEnabled="{Binding CanGoUp}"
-                    ToolTip.Tip="{DynamicResource Str.PaneUpTooltip}">
-                <icons:DuoIcon Icon="up"/>
-            </Button>
-            <Button Grid.Column="3" Classes="tool" Command="{Binding RefreshCommand}"
-                    ToolTip.Tip="{DynamicResource Str.PaneRefreshTooltip}">
-                <icons:DuoIcon Icon="refresh"/>
-            </Button>
+        <!-- 툴바: 뒤로 · 앞으로 · 상위 · 새로고침 … | 경로 | 보기 방식 · 숨김 파일.
+             패널이 좁으면 경로부터 뒤쪽(ToolBarRest)이 둘째 줄로 내려간다 (코드 비하인드의 FitToolBar) -->
+        <Grid Grid.Row="0" x:Name="ToolBar" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="6,4" ColumnSpacing="2">
+            <StackPanel x:Name="ToolButtons" Orientation="Horizontal" Spacing="2">
+                <Button Classes="tool" Command="{Binding BackCommand}" IsEnabled="{Binding CanGoBack}"
+                        ToolTip.Tip="{DynamicResource Str.PaneBackTooltip}">
+                    <icons:DuoIcon Icon="back"/>
+                </Button>
+                <Button Classes="tool" Command="{Binding ForwardCommand}" IsEnabled="{Binding CanGoForward}"
+                        ToolTip.Tip="{DynamicResource Str.PaneForwardTooltip}">
+                    <icons:DuoIcon Icon="forward"/>
+                </Button>
+                <Button Classes="tool" Command="{Binding UpCommand}" IsEnabled="{Binding CanGoUp}"
+                        ToolTip.Tip="{DynamicResource Str.PaneUpTooltip}">
+                    <icons:DuoIcon Icon="up"/>
+                </Button>
+                <Button Classes="tool" Command="{Binding RefreshCommand}"
+                        ToolTip.Tip="{DynamicResource Str.PaneRefreshTooltip}">
+                    <icons:DuoIcon Icon="refresh"/>
+                </Button>
 
-            <!-- 즐겨찾기(하트)와 최근 방문(시계) 메뉴. 메뉴 내용은 열 때 코드가 채운다 -->
-            <Button Grid.Column="4" x:Name="BookmarkButton" Classes="tool"
-                    ToolTip.Tip="{DynamicResource Str.BookmarkTooltip}">
-                <Grid>
-                    <icons:DuoIcon Icon="heart" IsVisible="{Binding IsBookmarked}"
-                              Foreground="{DynamicResource AppDanger}"/>
-                    <icons:DuoIcon Icon="heart-outline" IsVisible="{Binding !IsBookmarked}"/>
-                </Grid>
-            </Button>
-            <Button Grid.Column="5" x:Name="RecentButton" Classes="tool"
-                    ToolTip.Tip="{DynamicResource Str.RecentTooltip}">
-                <icons:DuoIcon Icon="history"/>
-            </Button>
+                <!-- 즐겨찾기(하트)와 최근 방문(시계) 메뉴. 메뉴 내용은 열 때 코드가 채운다 -->
+                <Button x:Name="BookmarkButton" Classes="tool"
+                        ToolTip.Tip="{DynamicResource Str.BookmarkTooltip}">
+                    <Grid>
+                        <icons:DuoIcon Icon="heart" IsVisible="{Binding IsBookmarked}"
+                                  Foreground="{DynamicResource AppDanger}"/>
+                        <icons:DuoIcon Icon="heart-outline" IsVisible="{Binding !IsBookmarked}"/>
+                    </Grid>
+                </Button>
+                <Button x:Name="RecentButton" Classes="tool"
+                        ToolTip.Tip="{DynamicResource Str.RecentTooltip}">
+                    <icons:DuoIcon Icon="history"/>
+                </Button>
 
-            <!-- 드라이브 전환: 누르면 이 컴퓨터의 드라이브(볼륨) 목록이 뜬다 -->
-            <Button Grid.Column="6" x:Name="DriveButton" Classes="tool"
-                    ToolTip.Tip="{DynamicResource Str.DriveTooltip}">
-                <icons:DuoIcon Icon="drive"/>
-            </Button>
+                <!-- 드라이브 전환: 누르면 이 컴퓨터의 드라이브(볼륨) 목록이 뜬다 -->
+                <Button x:Name="DriveButton" Classes="tool"
+                        ToolTip.Tip="{DynamicResource Str.DriveTooltip}">
+                    <icons:DuoIcon Icon="drive"/>
+                </Button>
 
-            <!-- 경로 표시줄: 직접 고쳐 쓰고 Enter로 이동, Esc로 되돌린다 -->
-            <!-- 네트워크 드라이브: 서버 연결·저장한 서버·연결 해제 -->
-            <Button Grid.Column="7" x:Name="NetworkButton" Classes="tool"
-                    ToolTip.Tip="{DynamicResource Str.NetworkTooltip}">
-                <icons:DuoIcon Icon="drive-network"/>
-            </Button>
+                <!-- 네트워크 드라이브: 서버 연결·저장한 서버·연결 해제 -->
+                <Button x:Name="NetworkButton" Classes="tool"
+                        ToolTip.Tip="{DynamicResource Str.NetworkTooltip}">
+                    <icons:DuoIcon Icon="drive-network"/>
+                </Button>
+            </StackPanel>
 
-            <TextBox Grid.Column="8" x:Name="PathBox" Text="{Binding PathText}" Margin="6,0" FontSize="{DynamicResource FsMid}"
-                     MinHeight="0" Padding="8,6" VerticalContentAlignment="Center"
-                     Background="Transparent" BorderBrush="{DynamicResource AppStroke}" CornerRadius="6"/>
+            <Grid x:Name="ToolBarRest" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+                <!-- 경로 표시줄: 직접 고쳐 쓰고 Enter로 이동, Esc로 되돌린다 -->
+                <TextBox Grid.Column="0" x:Name="PathBox" Text="{Binding PathText}" Margin="6,0" FontSize="{DynamicResource FsMid}"
+                         MinHeight="0" Padding="8,6" VerticalContentAlignment="Center"
+                         Background="Transparent" BorderBrush="{DynamicResource AppStroke}" CornerRadius="6"/>
 
-            <!-- 보기 방식: 목록 · 작은 미리보기 · 큰 미리보기 -->
-            <Button Grid.Column="9" x:Name="ViewButton" Classes="tool"
-                    ToolTip.Tip="{DynamicResource Str.PaneViewTooltip}">
-                <Grid>
-                    <icons:DuoIcon Icon="view-list" IsVisible="{Binding IsList}"/>
-                    <icons:DuoIcon Icon="view-grid" IsVisible="{Binding IsGrid}"/>
-                </Grid>
-            </Button>
+                <!-- 보기 방식: 목록 · 작은 미리보기 · 큰 미리보기 -->
+                <Button Grid.Column="1" x:Name="ViewButton" Classes="tool"
+                        ToolTip.Tip="{DynamicResource Str.PaneViewTooltip}">
+                    <Grid>
+                        <icons:DuoIcon Icon="view-list" IsVisible="{Binding IsList}"/>
+                        <icons:DuoIcon Icon="view-grid" IsVisible="{Binding IsGrid}"/>
+                    </Grid>
+                </Button>
 
-            <ToggleButton Grid.Column="10" Classes="tool" IsChecked="{Binding ShowHidden, Mode=OneWay}"
-                          Command="{Binding ToggleHiddenCommand}"
-                          ToolTip.Tip="{DynamicResource Str.PaneShowHiddenTooltip}">
-                <Grid>
-                    <icons:DuoIcon Icon="visible" IsVisible="{Binding ShowHidden}"/>
-                    <icons:DuoIcon Icon="visible-off" IsVisible="{Binding !ShowHidden}"/>
-                </Grid>
-            </ToggleButton>
+                <ToggleButton Grid.Column="2" Classes="tool" IsChecked="{Binding ShowHidden, Mode=OneWay}"
+                              Command="{Binding ToggleHiddenCommand}"
+                              ToolTip.Tip="{DynamicResource Str.PaneShowHiddenTooltip}">
+                    <Grid>
+                        <icons:DuoIcon Icon="visible" IsVisible="{Binding ShowHidden}"/>
+                        <icons:DuoIcon Icon="visible-off" IsVisible="{Binding !ShowHidden}"/>
+                    </Grid>
+                </ToggleButton>
+            </Grid>
         </Grid>
 
         <!-- 즐겨찾기·최근 방문 메뉴 (Popup: 내용은 버튼을 누를 때 코드가 채운다) -->
@@ -125,12 +130,14 @@
             <!-- 선택(커서)은 컨트롤러가 정한다: 클릭은 코드 비하인드가 컨트롤러로 보내고, 목록은 따라 그리기만 한다 -->
             <!-- Focusable: Avalonia 12의 ListBox는 스스로 초점을 받지 않아 Focus()가 실패한다. 빈 곳을 누르거나 경로 표시줄에서 빠져나올 때 초점을 받게 한다 -->
             <ListBox x:Name="Entries" Focusable="True" ItemsSource="{Binding Items}" IsVisible="{Binding IsList}" SelectedItem="{Binding Cursor, Mode=OneWay}"
-                     Background="Transparent" BorderThickness="0" Padding="0" Classes="entries">
+                     Background="Transparent" BorderThickness="0" Padding="0" Classes="entries" Classes.marking="{Binding HasMarks}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:EntryItem">
                         <Border Classes="diffrow" Classes.onlyhere="{Binding IsOnlyHere}" Classes.differs="{Binding IsDiffers}"
                                 Classes.picked="{Binding IsSelected}">
                         <Grid ColumnDefinitions="*,80,130" ColumnSpacing="12" Opacity="{Binding RowOpacity}">
+                            <!-- 커서 테두리: 표시한 항목이 있을 때만 보인다. 음수 여백은 행 여백(12,4)을 되돌려 행 전체를 두른다 -->
+                            <Border Grid.ColumnSpan="3" Classes="cursorframe" Margin="-12,-4"/>
                             <!-- 이름 칸: 아이콘(고정) + 이름(남는 폭). StackPanel로 두면 이름이 폭 제한을 못 받아 긴 이름이 크기 칸을 덮는다 -->
                             <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="8" ClipToBounds="True">
                                 <icons:SystemFileIcon Grid.Column="0" VerticalAlignment="Center"
@@ -152,7 +159,7 @@
             </ListBox>
             <!-- 격자 보기: 행 단위로 가상화한다. 한 행은 가로로 놓인 타일들. 타일 클릭·끌기는 코드 비하인드가 목록 보기와 같게 처리한다 -->
             <ListBox x:Name="Tiles" Focusable="True" ItemsSource="{Binding Rows}" IsVisible="{Binding IsGrid}"
-                     Background="Transparent" BorderThickness="0" Padding="0" Classes="tiles">
+                     Background="Transparent" BorderThickness="0" Padding="0" Classes="tiles" Classes.marking="{Binding HasMarks}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:TileRow">
                         <ItemsControl ItemsSource="{Binding Items}">
