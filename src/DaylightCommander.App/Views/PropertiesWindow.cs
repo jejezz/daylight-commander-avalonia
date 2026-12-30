@@ -39,6 +39,7 @@ public sealed class PropertiesWindow : Window
 
     PropertiesWindow(IReadOnlyList<string> paths)
     {
+        Platform.TitleBarStyle.Attach(this, "AppBg");
         var s = Strings.Current;
         _paths = paths;
         _single = paths.Count == 1 ? FileProperties.Read(paths[0]) : null;

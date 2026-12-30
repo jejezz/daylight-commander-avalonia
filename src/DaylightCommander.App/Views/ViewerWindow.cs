@@ -40,6 +40,7 @@ public sealed class ViewerWindow : Window
 
     ViewerWindow(string path)
     {
+        Platform.TitleBarStyle.Attach(this, "AppSurface", hideTitle: true);
         _path = path;
         var name = Path.GetFileName(path);
         _kind = FileKinds.Classify(name);
