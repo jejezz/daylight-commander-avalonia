@@ -377,6 +377,7 @@ public partial class MainWindow : Window
         _home = new HomeViewModel(left, right, new ListLocalDirectory(), settings, App.Remote);
         DataContext = _home;
         InitializeComponent();
+        Platform.TitleBarStyle.Attach(this, "AppSurface", hideTitle: true);
         if (primary) RestorePlacement();
 
         // 큐와 홈 상태의 이벤트는 작업 스레드에서 올 수 있다 → UI 스레드로 옮겨서 그린다.
@@ -411,6 +412,7 @@ public partial class MainWindow : Window
         else
         {
             Title += $" #{_count}";
+            AppTitle.Text = Title; // 제목 표시줄에는 보이지 않으므로 창 번호를 앱 바에 보인다
         }
 
         Opened += async (_, _) =>

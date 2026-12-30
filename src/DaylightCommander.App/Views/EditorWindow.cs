@@ -86,6 +86,7 @@ public sealed class EditorWindow : Window
 
     EditorWindow(string path, IRemoteEditLink? link)
     {
+        Platform.TitleBarStyle.Attach(this, "AppSurface", hideTitle: true);
         _path = path;
         _link = link;
         Width = 1000;

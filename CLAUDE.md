@@ -5,6 +5,7 @@ C#/Avalonia 파일 매니저. 계획·결정·위험은 [ROADMAP.md](ROADMAP.md)
 - **이 프로젝트가 기준이다.** 예전 Flutter·Kotlin 판은 더 이상 명세가 아니며 참고하지 않는다. 동작 판단은 현재 코드와 사용자 요청에 따른다.
 - **Look and feel**은 UI_UX.md, 규약 `conventions/ui-ux.md`, `theming.md`를 따른다. 색은 `{DynamicResource AppBg...}`로만 읽는다.
 - **창 정책**: 독립 `Window`가 이로우면 대화상자 대신 창으로 (설정·뷰어·편집기·터미널·작업 목록). 짧은 모달 질문은 대화상자.
+- **제목 표시줄과 앱 바**: 규약 `title-bar.md`를 적용했다(2026-12-30). OS가 그리는 제목 표시줄을 `Platform/TitleBarStyle`(규약 템플릿 사본)이 바로 아래 면과 같은 색으로 칠하고, 창 테두리는 구분선 색을 섞은 색이다. 주 창·뷰어·편집기는 앱 바에 이름이 있어 제목을 숨기고(둘째 창부터의 `#번호`는 앱 바에 보인다), 설정·속성·라이선스는 제목을 둔다. 새 OS 창을 만들면 생성자에서 `TitleBarStyle.Attach`를 부른다. macOS는 **미확인**, Linux는 그대로다.
 - 구조: `Presentation(App) → Services → Domain ← Data`. 프로젝트로 나눠 의존 방향을 컴파일러가 지킨다. `Services`는 application 계층이다
   (Avalonia의 `Application` 클래스와 이름 충돌을 피함). Domain/Services/Data/App/Tests 프로젝트가 있다.
 - **NativeAOT가 기본 배포 형태.** 의존성을 추가할 때마다 `scripts\publish-aot.ps1`로 AOT 게시가 되는지 확인한다.
